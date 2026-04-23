@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1:1 Employee Progress Tracker</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .app-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .header-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-left: 10px;
+        }
+
+        .btn-save { background: var(--primary); color: white; }
+        .btn-save:hover { background: var(--primary-hover); }
+        .btn-print { background: var(--text-main); color: white; }
+        .btn-print:hover { background: #334155; }
+        .btn-clear { background: transparent; color: var(--danger); border: 1px solid var(--danger) !important; }
+        .btn-clear:hover { background: #fef2f2; }
+
+        /* Cards & Sections */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--bg);
+            color: var(--text-main);
+        }
+
+        /* Form Elements */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+
+        input[type="text"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            color: var(--text-main);
+            background: var(--bg);
+            transition: border-color 0.2s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Dynamic Lists (Tasks & Actions) */
+        .list-header {
+            display: grid;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .task-header { grid-template-columns: 2fr 1fr 3fr 40px; }
+        .action-header { grid-template-columns: 1fr 2fr 40px; }
+
+        .list-row {
+            display: grid;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .task-row { grid-template-columns: 2fr 1fr 3fr 40px; }
+        .action-row { grid-template-columns: 1fr 2fr 40px; }
+
+        .btn-remove {
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-remove:hover {
+            background: #fef2f2;
+            color: var(--danger);
+        }
+
+        .add-btn {
+            display: inline-flex;
+            align-items: center;
+            background: transparent;
+            border: 1px dashed var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            transition: all 0.2s;
+        }
+
+        .add-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #eff6ff;
+        }
+
+        /* Status Badges (Visual aid) */
+        select.status-completed { background-color: #f0fdf4; color: var(--success); border-color: #bbf7d0; }
+        select.status-in-progress { background-color: #fffbeb; color: var(--warning); border-color: #fde68a; }
+        select.status-not-started { background-color: #f8fafc; color: var(--text-muted); }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--text-main);
+            color: white;
+            padding: 12px 24px;
+            border-radius: var(--radius);
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Print Styles */
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print { display: none !important; }
+            .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+            select { border: 1px solid #ccc; -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+            .btn-remove { display: none; }
+            .task-row, .list-header.task-header { grid-template-columns: 2fr 1fr 3fr; }
+            .action-row, .list-header.action-header { grid-template-columns: 1fr 2fr; }
+        }
+
+        @media (max-width: 600px) {
+            .task-row, .task-header { grid-template-columns: 1fr; }
+            .action-row, .action-header { grid-template-columns: 1fr; }
+            .btn-remove { justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header class="app-header no-print">
+        <div class="app-title">1:1 Meeting Tracker</div>
+        <div class="header-actions">
+            <button class="btn-clear" onclick="clearForm()">Clear Template</button>
+            <button class="btn-print" onclick="window.print()">Export PDF</button>
+            <button class="btn-save" onclick="saveData()">Save Progress</button>
+        </div>
+    </header>
+
+    <!-- Meeting Meta Data -->
+    <div class="card">
+        <div class="meta-grid">
+            <div>
+                <label for="empName">Employee Name</label>
+                <input type="text" id="empName" placeholder="e.g. Sarah Jenkins">
+            </div>
+            <div>
+                <label for="managerName">Manager Name</label>
+                <input type="text" id="managerName" placeholder="e.g. David Chen">
+            </div>
+            <div>
+                <label for="meetingDate">Meeting Date</label>
+                <input type="date" id="meetingDate">
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Progress -->
+    <div class="card">
+        <div class="section-title">Task Progress & Notes</div>
+        
+        <div class="list-header task-header no-print">
+            <div>Task</div>
+            <div>Status</div>
+            <div>Notes</div>
+            <div></div>
+        </div>
+        <div class="list-header task-header print-only" style="display:none;"> 
+             <!-- Handled by CSS, fallback structure -->
+             <div>Task</div><div>Status</div><div>Notes</div>
+        </div>
+
+        <div id="tasksContainer"></div>
+        <button class="add-btn no-print" onclick="addTask()">+ Add Task</button>
+    </div>
+
+    <!-- Blockers -->
+    <div class="card">
+        <div class="section-title">Blockers & Challenges</div>
+        <textarea id="blockers" placeholder="List any obstacles preventing task completion..."></textarea>
+    </div>
+
+    <!-- Manager Feedback -->
+    <div class="card">
+        <div class="section-title">Manager Feedback</div>
+        <textarea id="feedback" placeholder="Provide coaching, praise, or constructive feedback..."></textarea>
+    </div>
+
+    <!-- Action Items -->
+    <div class="card">
+        <div class="section-title">Action Items & Next Steps</div>
+        
+        <div class="list-header action-header no-print">
+            <div>Owner</div>
+            <div>Action Item</div>
+            <div></div>
+        </div>
+
+        <div id="actionsContainer"></div>
+        <button class="add-btn no-print" onclick="addAction()">+ Add Action Item</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="card">
+        <div class="section-title">Overall Performance Summary</div>
+        <textarea id="summary" placeholder="Brief overview of employee trajectory, attendance, attitude, and key takeaways..."></textarea>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast">Progress saved successfully!</div>
+
+<script>
+    // Default Data
+    const defaultData = {
+        empName: "Sarah Jenkins",
+        managerName: "David Chen",
+        meetingDate: new Date().toISOString().split('T')[0],
+        blockers: "• Content Delays: The content team is behind schedule on providing the copy for the landing page redesign.\n• IT Permissions: I do not yet have admin access to the email automation tool.",
+        feedback: "Great job getting the Q4 Social Media Calendar done ahead of schedule. Regarding the landing page, please set up a brief sync with the content lead to get a hard deadline. I will escalate the IT ticket for your software access today.",
+        summary: "Sarah is off to a strong start for Q4. She shows excellent initiative and time management. Her ability to prioritize the competitor report while proactively communicating delays on the newsletter shows good judgment. The primary area for improvement is managing cross-functional dependencies.",
+        tasks: [
+            { name: "Q4 Social Media Calendar", status: "Completed", notes: "Uploaded to shared drive; approved by creative director." },
+            { name: "Website Landing Page Redesign", status: "In Progress", notes: "Wireframes complete; waiting on final copy from content team." },
+            { name: "Q3 Competitor Analysis Report", status: "In Progress", notes: "3 of 5 competitors analyzed; draft due Thursday EOD." },
+            { name: "Email Automation Setup", status: "Not Started", notes: "Blocked by IT admin permissions; scheduled to start Friday." },
+            { name: "November Newsletter Draft", status: "Not Started", notes: "Intentionally delayed; scheduled to begin next Monday." }
+        ],
+        actions: [
+            { owner: "Employee", task: "Sync with content lead regarding landing page copy." },
+            { owner: "Employee", task: "Submit Q3 Competitor Analysis Report by Thursday EOD." },
+            { owner: "Manager", task: "Escalate IT ticket #4092 for software access today." }
+        ]
+    };
+
+    // Initialize App
+    function init() {
+        const savedData = localStorage.getItem('oneOnOneData');
+        const data = savedData ? JSON.parse(savedData) : defaultData;
+
+        document.getElementById('empName').value = data.empName || '';
+        document.getElementById('managerName').value = data.managerName || '';
+        document.getElementById('meetingDate').value = data.meetingDate || '';
+        document.getElementById('blockers').value = data.blockers || '';
+        document.getElementById('feedback').value = data.feedback || '';
+        document.getElementById('summary').value = data.summary || '';
+
+        renderTasks(data.tasks || []);
+        renderActions(data.actions || []);
+    }
+
+    // Render Functions
+    function renderTasks(tasks) {
+        const container = document.getElementById('tasksContainer');
+        container.innerHTML = '';
+        
+        tasks.forEach((t, index) => {
+            const row = document.createElement('div');
+            row.className = 'list-row task-row';
+            row.innerHTML = `
+                <input type="text" value="${t.name}" placeholder="Task name" onchange="updateTask(${index}, 'name', this.value)">
+                <select class="${t.status === 'Completed' ? 'status-completed' : t.status === 'In Progress' ? 'status-in-progress' : 'status-not-started'}" 
+                        onchange="updateTask(${index}, 'status', this.value); this.className=this.value === 'Completed' ? 'status-completed' : this.value === 'In Progress' ? 'status-in-progress' : 'status-not-started';">
+                    <option value="Not Started" ${t.status === 'Not Started' ? 'selected' : ''}>Not Started</option>
+                    <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                    <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+                <input type="text" value="${t.notes}" placeholder="Add notes..." onchange="updateTask(${index}, 'notes', this.value)">
+                <button class="btn-remove no-print" onclick="removeTask(${index})">✕</button>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function renderActions(actions) {
+        const container = document.getElementById('actionsContainer');
+        container.innerHTML = '';
+
+        actions.forEach((a, index) => {
+            const row = document.createElement('div');
+            row.className = 'list-row action-row';
+            row.innerHTML = `
+                <input type="text" value="${a.owner}" placeholder="Owner" onchange="updateAction(${index}, 'owner', this.value)">
+                <input type="text" value="${a.task}" placeholder="Action item..." onchange="updateAction(${index}, 'task', this.value)">
+                <button class="btn-remove no-print" onclick="removeAction(${index})">✕</button>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    // Data Manipulation
+    function getCurrentData() {
+        // Helper to scrape current state if we aren't passing it through onChange
+        const tasks = Array.from(document.querySelectorAll('.task-row')).map(row => {
+            const inputs = row.querySelectorAll('input');
+            const select = row.querySelector('select');
+            return { name: inputs[0].value, status: select.value, notes: inputs[1].value };
+        });
+
+        const actions = Array.from(document.querySelectorAll('.action-row')).map(row => {
+            const inputs = row.querySelectorAll('input');
+            return { owner: inputs[0].value, task: inputs[1].value };
+        });
+
+        return {
+            empName: document.getElementById('empName').value,
+            managerName: document.getElementById('managerName').value,
+            meetingDate: document.getElementById('meetingDate').value,
+            blockers: document.getElementById('blockers').value,
+            feedback: document.getElementById('feedback').value,
+            summary: document.getElementById('summary').value,
+            tasks: tasks,
+            actions: actions
+        };
+    }
+
+    function updateTask(index, key, value) {
+        const data = getCurrentData();
+        data.tasks[index][key] = value;
+        // Don't save to local storage on every keystroke, just update internal array if needed
+        // We'll rely on the main Save button for persistence to avoid lag.
+    }
+
+    function updateAction(index, key, value) {
+        const data = getCurrentData();
+        data.actions[index][key] = value;
+    }
+
+    function addTask() {
+        const data = getCurrentData();
+        data.tasks.push({ name: "", status: "Not Started", notes: "" });
+        renderTasks(data.tasks);
+    }
+
+    function removeTask(index) {
+        const data = getCurrentData();
+        data.tasks.splice(index, 1);
+        renderTasks(data.tasks);
+    }
+
+    function addAction() {
+        const data = getCurrentData();
+        data.actions.push({ owner: "", task: "" });
+        renderActions(data.actions);
+    }
+
+    function removeAction(index) {
+        const data = getCurrentData();
+        data.actions.splice(index, 1);
+        renderActions(data.actions);
+    }
+
+    // Save & Clear
+    function saveData() {
+        const data = getCurrentData();
+        localStorage.setItem('oneOnOneData', JSON.stringify(data));
+        showToast("Progress saved successfully!");
+    }
+
+    function clearForm() {
+        if(confirm("Are you sure you want to clear the form? This will erase all current entries.")) {
+            localStorage.removeItem('oneOnOneData');
+            const blankData = {
+                empName: "", managerName: "", meetingDate: "", blockers: "", feedback: "", summary: "", tasks: [], actions: []
+            };
+            document.getElementById('empName').value = '';
+            document.getElementById('managerName').value = '';
+            document.getElementById('meetingDate').value = '';
+            document.getElementById('blockers').value = '';
+            document.getElementById('feedback').value = '';
+            document.getElementById('summary').value = '';
+            renderTasks([]);
+            renderActions([]);
+            showToast("Template cleared.");
+        }
+    }
+
+    // Toast UI
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.innerText = message;
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+    // Boot up
+    init();
+</script>
+
+</body>
+</html>
